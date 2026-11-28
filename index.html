@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Buat project IoT ESP32, ESP8266, Arduino, Raspberry Pi Pico W, dan STM32. Rancang sensor, aktuator, dashboard, otomasi, lalu ekspor firmware siap build." />
+  <meta name="keywords" content="IoT Studio, generator firmware IoT, ESP32, ESP8266, Arduino, PlatformIO, dashboard IoT, sensor, aktuator, MicroPython" />
+  <meta name="author" content="IoT Studio" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="IoT Studio — Rancang dan Buat Project IoT" />
+  <meta property="og:description" content="Pilih board, susun sensor dan aktuator, atur otomasi, lalu ekspor project firmware IoT." />
+  <link rel="icon" type="image/svg+xml" href="assets/iot-studio.svg" />
+  <title>IoT Studio — Pembuat Firmware &amp; Dashboard IoT ESP32, Arduino</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "IoT Studio",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any",
+      "description": "Browser-based IoT project designer and firmware source generator for ESP32, ESP8266, Arduino, Pico W, and STM32."
+    }
+  </script>
+</head>
+<body>
+  <!-- =========================================================
+       TOP APPLICATION BAR
+       ========================================================= -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-toggle-sidebar" class="btn-icon mobile-only" aria-label="Buka menu komponen" aria-controls="sidebar" aria-expanded="false" title="Menu">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 12h18M3 6h18M3 18h18" />
+        </svg>
+      </button>
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="7" y="7" width="10" height="10" rx="2" />
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">IoT Studio</div>
+          <span class="brand-subtitle">Universal Template &amp; Code Generator</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="preset-picker">
+        <label for="preset-select" class="sr-only">Pilih Preset Project</label>
+        <select id="preset-select" class="input-select" title="Load Preset IoT Project">
+          <option value="">-- Muat Preset Tools IoT --</option>
+          <option value="smart_home">Smart Home (Relay + DHT22 + Dimmer)</option>
+          <option value="smart_agri">Smart Agriculture (Soil + Relay Pump + LDR)</option>
+          <option value="security_alarm">Security System (PIR + HC-SR04 + Buzzer + Servo)</option>
+          <option value="energy_monitor">Energy &amp; Environment Monitor (DHT22 + OLED)</option>
+          <option value="empty">Blank Project (Mulai Kosong)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="sim-status-pill" id="sim-status-pill" title="Toggle Simulasi Data Sensor">
+        <span class="pulse-dot"></span>
+        <span id="sim-status-text">Simulasi Aktif</span>
+      </div>
+      <button id="btn-toggle-sim" class="btn btn-sm btn-ghost" title="Jeda/Jalankan Simulasi">Pause Sim</button>
+      <button id="btn-export-json" class="btn btn-sm btn-ghost" title="Export Project JSON">Export JSON</button>
+      <label class="btn btn-sm btn-ghost" title="Import Project JSON">
+        Import
+        <input type="file" id="input-import-json" accept=".json" hidden />
+      </label>
+      <button id="btn-theme-toggle" class="btn-icon" title="Ganti Tema Dark/Light" aria-label="Toggle Theme">
+        <svg id="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5" />
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+        </svg>
+      </button>
+      <button id="btn-quick-generate" class="btn btn-sm btn-primary">Generate Code</button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN SHELL (SIDEBAR + WORKSPACE)
+       ========================================================= -->
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR: DEVICE, NETWORK & COMPONENT PALETTE -->
+    <aside class="sidebar" id="sidebar" aria-label="Konfigurasi project IoT">
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-title">1. Target Hardware</span>
+          <span class="badge badge-accent" id="badge-board-arch">32-bit</span>
+        </div>
+
+        <div class="form-group">
+          <label for="cfg-project-name">Nama Alat / Project</label>
+          <input type="text" id="cfg-project-name" class="input-text" value="SmartNode_01" placeholder="contoh: Greenhouse_Controller" />
+        </div>
+
+        <div class="form-group">
+          <label for="cfg-board">Board Mikrokontroler</label>
+          <select id="cfg-board" class="input-select">
+            <option value="esp32">ESP32 DevKit V1 (Wi-Fi + BLE)</option>
+            <option value="esp8266">ESP8266 NodeMCU v3 (Wi-Fi)</option>
+            <option value="pico_w">Raspberry Pi Pico W (RP2040 + Wi-Fi)</option>
+            <option value="arduino_uno">Arduino Uno / Nano (ATmega328P)</option>
+            <option value="stm32">STM32F103C8 BluePill</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cfg-comm-mode">Arsitektur Komunikasi</label>
+          <select id="cfg-comm-mode" class="input-select">
+            <option value="hybrid">Hybrid (WebServer + REST API + MQTT)</option>
+            <option value="webserver">Embedded WebServer + REST API</option>
+            <option value="mqtt">MQTT Client Only (Pub/Sub)</option>
+            <option value="offline">Offline / Serial UART Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sidebar-section" id="network-config-section">
+        <div class="section-header">
+          <span class="section-title">2. Jaringan &amp; Protokol</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="cfg-wifi-ssid">Wi-Fi SSID</label>
+            <input type="text" id="cfg-wifi-ssid" class="input-text" placeholder="Nama jaringan Wi-Fi" />
+          </div>
+          <div class="form-group">
+            <label for="cfg-wifi-pass">Wi-Fi Password</label>
+            <input type="password" id="cfg-wifi-pass" class="input-text" placeholder="Password Wi-Fi" autocomplete="new-password" />
+          </div>
+        </div>
+        <p class="text-muted credential-note">Kredensial Wi-Fi akan dimasukkan ke firmware dan file JSON project. Jangan bagikan file tersebut. API/MQTT belum memakai autentikasi; gunakan jaringan tepercaya.</p>
+
+        <div class="grid-2" id="mqtt-fields">
+          <div class="form-group">
+            <label for="cfg-mqtt-broker">MQTT Broker</label>
+            <input type="text" id="cfg-mqtt-broker" class="input-text" value="broker.hivemq.com" />
+          </div>
+          <div class="form-group">
+            <label for="cfg-mqtt-port">Port</label>
+            <input type="number" id="cfg-mqtt-port" class="input-text" value="1883" />
+          </div>
+        </div>
+
+        <div class="form-group" id="mqtt-topic-field">
+          <label for="cfg-mqtt-topic">Base Topic</label>
+          <input type="text" id="cfg-mqtt-topic" class="input-text" value="iot/smartnode_01" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="cfg-ota-enable" checked />
+          <span>Aktifkan OTA Update</span>
+        </label>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-header">
+          <span class="section-title">3. Tambah Komponen IoT</span>
+        </div>
+        <div class="palette-tabs">
+          <button class="palette-tab active" data-palette="actuators">Aktuator</button>
+          <button class="palette-tab" data-palette="sensors">Sensor</button>
+          <button class="palette-tab" data-palette="displays">Display</button>
+        </div>
+        <label class="sr-only" for="component-search">Cari komponen</label>
+        <input id="component-search" class="input-text component-search" type="search" placeholder="Cari sensor atau aktuator..." autocomplete="off" />
+        <div class="palette-grid" id="palette-grid">
+          <!-- Populated dynamically from catalog.js -->
+        </div>
+        <details class="custom-component-panel">
+          <summary>Tambah komponen kustom</summary>
+          <form id="custom-component-form" class="custom-component-form">
+            <label for="custom-component-name">Nama komponen</label>
+            <input id="custom-component-name" class="input-text" type="text" maxlength="60" placeholder="Contoh: Sensor hujan" required />
+            <div class="grid-2">
+              <div>
+                <label for="custom-component-group">Kategori</label>
+                <select id="custom-component-group" class="input-select">
+                  <option value="sensors">Sensor / input</option>
+                  <option value="actuators">Aktuator / output</option>
+                </select>
+              </div>
+              <div>
+                <label for="custom-component-io">Antarmuka</label>
+                <select id="custom-component-io" class="input-select">
+                  <option value="analog">Analog</option>
+                  <option value="digital">Digital input</option>
+                  <option value="digital_pullup">Digital input pull-up</option>
+                  <option value="output">Digital output</option>
+                  <option value="pwm">PWM output</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label for="custom-component-unit">Satuan</label>
+                <input id="custom-component-unit" class="input-text" type="text" maxlength="12" placeholder="%, °C, cm" />
+              </div>
+              <div>
+                <label for="custom-component-vcc">Tegangan</label>
+                <input id="custom-component-vcc" class="input-text" type="text" maxlength="20" value="3.3V" />
+              </div>
+            </div>
+            <button class="btn btn-sm btn-primary btn-full" type="submit">Buat komponen</button>
+            <p class="text-muted">Komponen kustom memakai pembacaan GPIO generik. Library/protokol khusus perlu ditambahkan pada firmware.</p>
+          </form>
+        </details>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <main class="workspace">
+      <!-- WORKSPACE NAVIGATION TABS -->
+      <section class="intro-section" aria-labelledby="page-title">
+        <div class="technology-badges" aria-label="Teknologi">
+          <span class="technology-badge iot-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 1v4m6-4v4M9 19v4m6-4v4M1 9h4m-4 6h4m14-6h4m-4 6h4"/></svg>IoT</span>
+          <span class="technology-badge bootstrap-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9a4 4 0 0 1 1.8 7.6A4.4 4.4 0 0 1 14 19.5H5z"/><path d="M9 8h4a1.8 1.8 0 0 1 0 3.6H9zm0 6h4.5a1.8 1.8 0 0 1 0 3.6H9z"/></svg>Bootstrap</span>
+          <span class="technology-badge css-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 3 1.5 17 6.5 2 6.5-2L20 3z"/><path d="M8 7h9l-.3 3H8.3l.3 3h7.8l-.4 4-3.5 1-3.5-1-.2-2"/></svg>CSS</span>
+        </div>
+        <h1 id="page-title">Rancang dan buat project IoT sesuai kebutuhan</h1>
+        <p>Buat dashboard, pilih board dan komponen, atur otomasi, lalu ekspor firmware untuk dikompilasi dan diunggah ke perangkat.</p>
+      </section>
+
+      <nav class="workspace-tabs" aria-label="Menu utama IoT Studio" role="tablist">
+        <a id="tab-dashboard-link" class="tab-btn active" href="#dashboard" data-tab="dashboard" role="tab" aria-controls="tab-dashboard" aria-selected="true">
+          <span class="tab-dot"></span> Dashboard UI Template
+        </a>
+        <a id="tab-hardware-link" class="tab-btn" href="#hardware" data-tab="hardware" role="tab" aria-controls="tab-hardware" aria-selected="false">
+          Pinout &amp; Rules (<span id="count-components">0</span>)
+        </a>
+        <a id="tab-codegen-link" class="tab-btn" href="#codegen" data-tab="codegen" role="tab" aria-controls="tab-codegen" aria-selected="false">
+          Generate Code IoT
+        </a>
+        <a id="tab-wiring-link" class="tab-btn" href="#wiring" data-tab="wiring" role="tab" aria-controls="tab-wiring" aria-selected="false">
+          Wiring &amp; Pin Map
+        </a>
+        <a id="tab-console-link" class="tab-btn" href="#console" data-tab="console" role="tab" aria-controls="tab-console" aria-selected="false">
+          Serial &amp; MQTT Console
+        </a>
+      </nav>
+
+      <!-- =====================================================
+           TAB 1: DASHBOARD UI TEMPLATE (LIVE WIDGETS)
+           ===================================================== -->
+      <section class="tab-panel active" id="tab-dashboard" role="tabpanel" aria-labelledby="tab-dashboard-link">
+        <!-- Device Telemetry Banner (Reusable Header Widget) -->
+        <div class="device-banner card">
+          <div class="device-banner-main">
+            <div class="device-status-badge online">
+              <span class="status-led"></span>
+              <span id="ui-device-name">SmartNode_01</span>
+            </div>
+            <span class="chip" id="ui-board-chip">ESP32 DevKit V1</span>
+            <span class="chip chip-outline" id="ui-comm-chip">WebServer + MQTT</span>
+          </div>
+          <div class="device-metrics-strip">
+            <div class="mini-stat">
+              <span class="mini-stat-label">IP Address</span>
+              <span class="mini-stat-val mono" id="sim-ip">192.168.1.104</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">Wi-Fi RSSI</span>
+              <span class="mini-stat-val mono" id="sim-rssi">-54 dBm</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">Free Heap</span>
+              <span class="mini-stat-val mono" id="sim-heap">218 KB</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">Uptime</span>
+              <span class="mini-stat-val mono" id="sim-uptime">00:00:00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic IoT Widgets Grid -->
+        <div class="dashboard-section-title">
+          <h2>Kontrol Aktuator &amp; Output</h2>
+          <span class="text-muted">Switch, PWM Dimmer, Servo, RGB/NeoPixel, Buzzer</span>
+        </div>
+        <div class="widgets-grid" id="actuators-dashboard">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <div class="dashboard-section-title">
+          <h2>Telemetri Sensor &amp; Grafik Real-Time</h2>
+          <span class="text-muted">Live Gauge, Nilai Aktual, &amp; Sparkline History</span>
+        </div>
+        <div class="widgets-grid" id="sensors-dashboard">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <div class="dashboard-section-title" id="displays-section-title">
+          <h2>Layar &amp; Otomasi Lokal</h2>
+          <span class="text-muted">Preview OLED/LCD &amp; Status Aturan Otomatis</span>
+        </div>
+        <div class="widgets-grid-2" id="displays-automation-dashboard">
+          <div id="displays-preview-container"></div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Automation Rules Status</h3>
+              <button class="btn btn-xs btn-ghost" id="btn-go-rules">Kelola Rules</button>
+            </div>
+            <div id="dashboard-rules-list" class="rules-summary-list">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 2: HARDWARE PINOUT & AUTOMATION RULES BUILDER
+           ===================================================== -->
+      <section class="tab-panel" id="tab-hardware" role="tabpanel">
+        <div class="split-layout">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Komponen Terpasang &amp; Konfigurasi Pin</h2>
+                <p class="text-muted">Atur GPIO, label widget, dan interval pembacaan sebelum generate kode.</p>
+              </div>
+              <button class="btn btn-sm btn-ghost" id="btn-auto-assign-pins">Auto-Assign Pin Aman</button>
+            </div>
+            <div id="components-config-list" class="config-list">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Automation Rules (If-This-Then-That)</h2>
+                <p class="text-muted">Logika otomatis yang akan ikut di-compile ke dalam firmware alat IoT.</p>
+              </div>
+            </div>
+            <div class="rule-builder-form">
+              <div class="form-group">
+                <label for="rule-sensor">Jika Sensor</label>
+                <select id="rule-sensor" class="input-select"></select>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="rule-operator">Kondisi</label>
+                  <select id="rule-operator" class="input-select">
+                    <option value=">">Lebih dari (&gt;)</option>
+                    <option value="<">Kurang dari (&lt;)</option>
+                    <option value=">=">Lebih/Sama (&gt;=)</option>
+                    <option value="==">Sama dengan (==)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="rule-threshold">Nilai Ambang</label>
+                  <input type="number" step="0.1" id="rule-threshold" class="input-text" value="30" />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="rule-actuator">Maka Aktuator</label>
+                  <select id="rule-actuator" class="input-select"></select>
+                </div>
+                <div class="form-group">
+                  <label for="rule-action">Set Nilai / State</label>
+                  <input type="number" id="rule-action" class="input-text" value="1" title="1 = ON, 0 = OFF, atau nilai PWM/Angle" />
+                </div>
+              </div>
+              <button id="btn-add-rule" class="btn btn-primary btn-full">+ Tambah Aturan Otomasi</button>
+            </div>
+            <div id="rules-config-list" class="rules-list">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 3: CODE GENERATOR (INO, MICROPYTHON, PROGMEM WEB UI)
+           ===================================================== -->
+      <section class="tab-panel" id="tab-codegen" role="tabpanel">
+        <div class="card codegen-card">
+          <div class="codegen-toolbar">
+            <div class="codegen-tabs">
+              <button class="code-tab active" data-target="arduino">Arduino C++ (.ino)</button>
+              <button class="code-tab" data-target="micropython">MicroPython (.py)</button>
+              <button class="code-tab" data-target="webui_h">Embedded Web UI (web_ui.h)</button>
+              <button class="code-tab" data-target="standalone_html">Standalone Dashboard (.html)</button>
+              <button class="code-tab" data-target="platformio">platformio.ini</button>
+            </div>
+            <div class="codegen-actions">
+              <span class="code-meta" id="code-meta-info">0 lines • ~0 KB</span>
+              <button id="btn-copy-code" class="btn btn-sm btn-ghost">Copy Code</button>
+              <button id="btn-download-code" class="btn btn-sm btn-primary">Download File</button>
+              <button id="btn-download-project" class="btn btn-sm btn-primary">Project siap Build &amp; Flash (ZIP)</button>
+            </div>
+          </div>
+
+          <div class="codegen-info-bar" id="codegen-info-bar">
+          Unduh project ZIP, ekstrak, lalu jalankan flash.sh (macOS/Linux) atau flash.bat (Windows) untuk build dan upload melalui PlatformIO.
+          </div>
+
+          <div class="code-viewer-wrap">
+            <pre class="code-viewer"><code id="generated-code-output"></code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 4: WIRING & PINOUT GUIDE
+           ===================================================== -->
+      <section class="tab-panel" id="tab-wiring" role="tabpanel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Panduan Wiring &amp; Pemetaan GPIO</h2>
+              <p class="text-muted" id="wiring-board-notes">Periksa tegangan logika dan pin khusus sebelum menyalakan daya.</p>
+            </div>
+            <button class="btn btn-sm btn-ghost" onclick="window.print()">Print Wiring</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Komponen</th>
+                  <th>Tipe</th>
+                  <th>Pin Modul</th>
+                  <th>Pin MCU / GPIO</th>
+                  <th>VCC</th>
+                  <th>Catatan Teknis</th>
+                </tr>
+              </thead>
+              <tbody id="wiring-table-body">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="card-header">
+            <h3>Peta GPIO Board (<span id="pinmap-board-name">ESP32</span>)</h3>
+          </div>
+          <div class="gpio-legend">
+            <span class="legend-item"><i class="dot dot-used"></i> Dipakai Project</span>
+            <span class="legend-item"><i class="dot dot-free"></i> Tersedia</span>
+            <span class="legend-item"><i class="dot dot-input-only"></i> Input Only / Khusus</span>
+          </div>
+          <div id="gpio-visual-map" class="gpio-map-grid">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 5: WEB SERIAL & VIRTUAL MQTT CONSOLE
+           ===================================================== -->
+      <section class="tab-panel" id="tab-console" role="tabpanel">
+        <div class="split-layout-console">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Serial Monitor (USB / Virtual Device)</h2>
+                <p class="text-muted">Hubungkan langsung ke ESP32/Arduino via Web Serial API atau gunakan simulator.</p>
+              </div>
+              <div class="btn-group">
+                <select id="serial-baud" class="input-select input-sm">
+                  <option value="115200">115200 baud</option>
+                  <option value="9600">9600 baud</option>
+                  <option value="57600">57600 baud</option>
+                </select>
+                <button id="btn-serial-connect" class="btn btn-sm btn-primary">Connect USB Serial</button>
+                <button id="btn-clear-console" class="btn btn-sm btn-ghost">Clear</button>
+              </div>
+            </div>
+
+            <div class="terminal-window" id="terminal-output" aria-live="polite"></div>
+
+            <form id="serial-send-form" class="terminal-input-row">
+              <input type="text" id="serial-input" class="input-text mono" placeholder='Kirim perintah, misal: STATUS | {"pin":2,"val":1} | HELP' />
+              <button type="submit" class="btn btn-primary">Kirim</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Quick API &amp; MQTT Payload Tester</h2>
+            </div>
+            <div class="api-endpoints-preview" id="api-endpoints-preview">
+              <!-- Populated dynamically -->
+            </div>
+            <div class="form-group mt-16">
+              <label>Simulasi MQTT Publish</label>
+              <div class="btn-stack">
+                <button type="button" class="btn btn-sm btn-ghost cmd-preset" data-cmd="STATUS">GET /api/status (JSON)</button>
+                <button type="button" class="btn btn-sm btn-ghost cmd-preset" data-cmd="READ_ALL">Baca Semua Sensor</button>
+                <button type="button" class="btn btn-sm btn-ghost cmd-preset" data-cmd="WIFI_INFO">Cek Info Wi-Fi &amp; IP</button>
+                <button type="button" class="btn btn-sm btn-ghost cmd-preset" data-cmd="REBOOT">Simulasi Soft Reboot</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="js/catalog.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/archive.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
